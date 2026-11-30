@@ -36,6 +36,8 @@ function animalYearFromBirthdate(birthdate) {
   const month = Number(match[2]);
   const day = Number(match[3]);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  // Round-trip so impossible dates (1995-02-31, 1995-04-31) are rejected
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day) return null;
   if (month < 2 || (month === 2 && day < 4)) year -= 1;
   return year;
 }
@@ -64,6 +66,21 @@ export function signFromBirthdate(birthdate) {
 export function signFromUsername(username) {
   const idx = hashString(username.toLowerCase()) % ANIMAL_ORDER.length;
   return getSignById(ANIMAL_ORDER[idx]);
+}
+
+/**
+ * Check user-supplied sign= / birthdate= before resolving.
+ * Returns a short error message for the card, or null when both are fine (or absent).
+ */
+export function validateZodiacParams({ birthdate, sign } = {}) {
+  if (sign != null && sign !== "" && !getSignById(String(sign).toLowerCase())) {
+    const shown = String(sign).slice(0, 12);
+    return `Unknown sign "${shown}" — use rat, ox, tiger, … pig`;
+  }
+  if (birthdate != null && birthdate !== "" && !signFromBirthdate(birthdate)) {
+    return "birthdate must be a real date in YYYY-MM-DD";
+  }
+  return null;
 }
 
 export function resolveZodiac({ username, birthdate, sign } = {}) {
