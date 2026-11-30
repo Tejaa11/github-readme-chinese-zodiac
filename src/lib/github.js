@@ -203,3 +203,15 @@ export async function fetchActivity(username) {
     return null;
   }
 }
+
+/**
+ * Short, card-sized message for a failed request. The raw GitHub body
+ * (err.message) is for logs only — it is long JSON that overflows the card.
+ */
+export function friendlyErrorMessage(err) {
+  const status = err?.statusCode;
+  if (status === 404) return "GitHub user not found";
+  if (status === 429) return "GitHub rate limit reached — try again later";
+  if (err?.githubStatus || status === 502) return "GitHub is unavailable right now";
+  return "Unexpected error";
+}
