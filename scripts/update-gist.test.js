@@ -20,3 +20,17 @@ for (const [input, value, expected] of [
     assert.equal(result.stdout, "");
   });
 }
+
+test("accepts a valid mixed-case sign and proceeds to the GitHub request", () => {
+  const script = new URL("./update-gist.js", import.meta.url);
+  const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    globalThis.fetch = () => { throw new Error("unexpected GitHub request"); };
+    await import(${JSON.stringify(script.href)});
+  `], {
+    encoding: "utf8",
+    env: { INPUT_GH_TOKEN: "test", INPUT_GIST_ID: "test", INPUT_SIGN: "Pig", INPUT_BIRTHDATE: "1995-02-28" },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /unexpected GitHub request/);
+  assert.doesNotMatch(result.stderr, /Unknown sign|birthdate must be/);
+});
